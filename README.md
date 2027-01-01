@@ -13,3 +13,7 @@
 - หมวดสินค้าอยู่ที่ `CAT` ยอดขายทุกทางต้องผ่าน `sale()` และรายจ่ายผ่าน `spend()` เพื่อให้สถิติวันนี้กับสถิติรวมตรงกัน เซฟต้องผ่าน `snap()` เพราะคืนของที่ลูกค้าถืออยู่กลับคลัง
 
 ชุดทดสอบต้องมี Node.js และ Playwright (`npm i playwright && npx playwright install chromium`)
+
+## เปิดเว็บบน Cloudflare
+
+Workers & Pages → Create → เชื่อม GitHub แล้วเลือก repo นี้ ชื่อ `mystoria` คำสั่ง deploy คือ `npx wrangler deploy` ไม่ต้องมี build command จากนั้นทุกครั้งที่ push เข้า `main` เว็บจะอัปเดตเอง
