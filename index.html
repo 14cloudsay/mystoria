@@ -40,7 +40,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
 .op{min-height:38px;padding:4px 13px;border-radius:19px;background:#fff;box-shadow:0 0 0 1px var(--line)}
 .op[aria-pressed=true]{background:var(--ink);color:#fff}
-#go{width:100%;margin-top:10px;font-size:19px}
+.start{display:flex;gap:10px;margin-top:10px}#go{flex:1;min-width:0;font-size:19px;line-height:1.15}#go small{display:block;font-size:13px;font-weight:400}#slots{flex:none}
 @media(min-width:800px){#title{align-items:flex-start;padding:5vh 6vw}}
 @media(max-height:560px){#title{flex-direction:row;align-items:center}}
 </style>
@@ -53,7 +53,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
     <div class="row"><span>สีผม</span><div id="m-hair"></div></div>
     <div class="row"><span>ชุด</span><div id="m-cloth"></div></div>
     <div class="row"><span>หมวก</span><div id="m-hat"></div></div>
-    <button class="btn" id="go">เปิดกิจการ</button>
+    <div class="start"><button class="btn" id="go">เปิดกิจการ</button><button class="btn alt" id="slots">เซฟ</button></div>
   </div>
 </section>
 
@@ -141,7 +141,7 @@ textarea{width:100%;font:16px/1.3 monospace;border:2px solid var(--line);border-
 #title h1 small{font-size:16px;margin-top:12px}
 #maker{flex:none;width:372px;max-height:100%;overflow-y:auto;touch-action:pan-y;padding:8px 16px 14px;border-radius:24px}
 #maker .row{min-height:46px}#maker .row div{flex-wrap:nowrap}
-.sw{width:38px;height:38px}#go{margin-top:6px}
+.sw{width:38px;height:38px}.start{margin-top:6px}#go{padding:6px 12px}
 #joy{width:108px;height:108px}
 #goal{max-width:min(330px,42vw)}
 #act{width:auto;min-width:92px;height:92px;border-radius:46px;bottom:18px;font-size:16px}
@@ -567,16 +567,21 @@ const FOLK=[
  {n:'ไอริส',love:'scroll',rich:.15,bud:340,pat:50,qty:1,t:'นักเวทฝึกหัด ตามหาม้วนคาถา',o:{style:'twin',hair:'#8fc9ee',cloth:'#5d5470',hat:'witch'}},
  {n:'เรดดี้',love:'crystal',rich:0,bud:240,pat:35,qty:2,t:'ใจร้อน ไม่ชอบต่อคิว',o:{ears:'fox',snout:1,tail:1,skin:'#f08a5a',hair:'#f08a5a',cloth:'#58b6ae'}}];
 const RIVAL=[['แผงผลไม้กลางเมือง',18,2],['เบเกอรี่ปั้นแป้ง',55,4],['คาเฟ่เห็ดแดง',120,6],['ท่าปลาคราม',210,7],['หอปรุงยาวิเวียน',360,8]];
-const CROPS=['moon','berry','pump'],NEED=[5,8,12,16,20],SAVE='mystoria-shop-v1';
+const CROPS=['moon','berry','pump'],NEED=[5,8,12,16,20],SLOT=(()=>{try{const n=+localStorage.getItem('mystoria-slot');return n===2||n===3?n:1}catch{return 1}})(),keyOf=n=>'mystoria-shop-v1'+(n>1?'-'+n:''),SAVE=keyOf(SLOT),BAK='-bak';
 const S={coin:80,star:0,lv:0,inv:{},furn:{pot:1},placed:[],plots:PLOTS.map(()=>null),look:{style:'bob',hair:'#a8644c',cloth:'#7c8ff0',hat:'witch'},step:0,req:{},heart:{},time:.34,done:0,sown:0,
- shop:1,rep:0,slots:[],price:{},emp:{},known:['heal','candle','charm','mana','gem'],found:{},day:1,today:{sales:0,n:0,lost:0,buy:0,other:0,closed:0},hist:[],rev:[],trend:'heal',open:0,opened:0,sold:0,made:0,store:0,tot:{rev:0,buy:0,wage:0,other:0,tx:0,lost:0,seen:0},pop:{},cust:[]};
+ shop:1,rep:0,slots:[],price:{},emp:{},known:['heal','candle','charm','mana','gem'],found:{},day:1,today:{sales:0,n:0,lost:0,buy:0,other:0,closed:0},hist:[],rev:[],trend:'heal',open:0,opened:0,sold:0,made:0,store:0,tot:{rev:0,buy:0,wage:0,other:0,tx:0,lost:0,seen:0},pop:{},cust:[],at:0,pos:null};
 const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const load=d=>{if(d&&typeof d==='object')for(const k in S)if(k in d&&typeof d[k]===typeof S[k]&&d[k]!==null)S[k]=d[k]};
 /* เซฟรุ่นก่อนเป็นร้าน: เก็บหน้าตา เงิน ของ และมิตรภาพไว้ */
-const old=read(SAVE);if(old)load(old);else{const v=read('mystoria-v1');if(v)load({look:v.look,coin:v.coin,star:v.star,lv:v.lv,inv:v.inv,furn:v.furn,placed:v.placed,plots:v.plots,heart:v.heart})}
+let fixed0=false;const has0=k=>{try{return localStorage.getItem(k)!==null}catch{return false}};
+/* เซฟหลักเสีย: ใช้สำเนาของเช้าวันล่าสุดแทน */
+const good=d=>d&&typeof d==='object'&&!Array.isArray(d);let old=read(SAVE);if(!good(old)&&has0(SAVE)){old=read(SAVE+BAK);fixed0=good(old);if(!fixed0)old={}}
+if(good(old)){load(old);if(Array.isArray(old.pos)&&old.pos.length===2&&old.pos.every(Number.isFinite))S.pos=old.pos}else if(SLOT===1){const v=read('mystoria-v1');if(v)load({look:v.look,coin:v.coin,star:v.star,lv:v.lv,inv:v.inv,furn:v.furn,placed:v.placed,plots:v.plots,heart:v.heart})}
 /* ของที่ลูกค้าถืออยู่แต่ยังไม่จ่าย เซฟกลับเป็นของร้าน จะได้ไม่หายถ้าปิดเกมกลางคัน */
 let wipe=0,held=()=>[];const snap=()=>{const inv={...S.inv};for(const k of held())inv[k]=(inv[k]||0)+1;return{...S,inv}};
-const save=()=>{if(wipe)return;try{localStorage.setItem(SAVE,JSON.stringify(snap()))}catch{}};
+/* ยังไม่ได้เริ่มเล่นช่องนี้ ไม่ต้องสร้างเซฟ */
+let saveErr=false;const save=()=>{if(wipe||!playing&&!S.at)return false;if(playing){S.at=Date.now();S.pos=[P.x,P.z]}try{localStorage.setItem(SAVE,JSON.stringify(snap()));saveErr=false;return true}catch{if(!saveErr&&playing)toast('บันทึกไม่ได้ เบราว์เซอร์ไม่ให้เก็บข้อมูล');saveErr=true;return false}};
+const backup=()=>{try{localStorage.setItem(SAVE+BAK,JSON.stringify(snap()))}catch{}};
 /* เซฟก่อนมีสถิติรวม: นับจากบัญชีที่ยังเหลืออยู่ */
 if(!CAT[S.trend])S.trend='heal';if(!S.tot.seen){S.tot.seen=1;for(const t of[S.today,...S.hist.filter(h=>h.day!==S.today.day)])for(const[a,b]of[['rev','sales'],['buy','buy'],['wage','wage'],['other','other'],['lost','lost']])S.tot[a]+=t[b]||0}
 
@@ -791,7 +796,7 @@ function closeDay(show=true){if(S.today.closed)return;S.open=0;const t=S.today;t
   for(const id in S.emp){if(!S.emp[id])continue;const w=wage(id);if(S.coin>=w){S.coin-=w;t.wage+=w;S.tot.wage+=w}else{S.emp[id]=0;quit.push(EMP[id].n)}}
   drawStaff();t.day=S.day;S.hist.unshift({...t});S.hist.length=min(S.hist.length,7);hud();save();if(show&&!F&&!BR){stopBuild();reportSheet(quit)}}
 const wage=id=>Math.round(EMP[id].wage*(1+.5*((S.emp[id]||1)-1)));
-function newDay(){S.day++;S.today=newToday();S.trend=Object.keys(CAT)[floor(Math.random()*3)];toast(`วันที่ ${S.day} · วันนี้คนตามหา${CAT[S.trend]}`);spawnRare();save()}
+function newDay(){S.day++;S.today=newToday();S.trend=Object.keys(CAT)[floor(Math.random()*3)];toast(`วันที่ ${S.day} · วันนี้คนตามหา${CAT[S.trend]}`);spawnRare();if(save())backup()}
 const profit=t=>t.sales-t.buy-t.other-(t.wage||0);
 const rows=t=>`<div class="led"><span>ขายได้ ${t.n} ชิ้น</span><b>+${t.sales}</b><span>ซื้อวัตถุดิบ</span><b>-${t.buy}</b><span>ค่าจ้าง</span><b>-${t.wage||0}</b><span>ของแต่งและลงทุน</span><b>-${t.other}</b><span class="tot">กำไรสุทธิ</span><b class="tot">${profit(t)}</b></div>`;
 function reportSheet(quit=[]){const t=S.hist[0];sfx('ok');sheet(`ปิดร้านวันที่ ${t.day}`,`${rows(t)}<p>${t.lost?`ลูกค้ากลับไปมือเปล่า ${t.lost} คน ดูเหตุผลได้ในหน้าร้าน`:'ไม่มีลูกค้ากลับไปมือเปล่าเลย'}</p>${quit.length?`<p>เงินไม่พอจ่ายค่าจ้าง ${quit.join(' ')} จึงลาออก</p>`:''}<div class="acts"><button class="btn" data-a="x">เรียบร้อย</button></div>`)}
@@ -838,10 +843,17 @@ function manage(tab='home'){const nx=SHOPLV[S.shop+1];let h='',B={};
   sheet('ร้านของฉัน',`<div class="tabs">${Object.entries(TABS).map(([k,n])=>`<button class="op" data-a="tab:${k}" aria-pressed="${k===tab}">${n}</button>`).join('')}</div>${h}`,{tab:manage,...B},tab)}
 function upgrade(){const nx=SHOPLV[S.shop+1];if(!nx||S.rep<nx.r||S.coin<nx.c)return;spend(nx.c);S.shop++;closeSheet();
   buildRoom();drawExt();for(const q of[...placed])if(q.o.x>200&&q.o.k!=='rug'&&lane(q.o.x,q.o.z)||q.o.x>200&&icols.some(c=>c!==q.c&&c.hw===undefined&&hypot(c.x-q.o.x,c.z-q.o.z)<c.r))unplace(q);checkRecipes();sfx('big');me.cheer=2;toast(`ร้านเลเวล ${S.shop}: ${nx.n}`,'star');save()}
-function menu(){sheet('เมนู',`<div class="acts"><button class="btn alt" data-a="snd">${mute?'เปิดเสียง':'ปิดเสียง'}</button></div><h3>สำรองเซฟ</h3><p>เซฟเก็บในเบราว์เซอร์นี้เอง คัดลอกรหัสเก็บไว้ หรือวางรหัสเพื่อกู้คืน</p><textarea id="code" rows="3" aria-label="รหัสเซฟ"></textarea><div class="acts"><button class="btn" data-a="cp">คัดลอกรหัส</button><button class="btn alt" data-a="im">กู้คืนจากรหัส</button></div><h3>เริ่มใหม่</h3><div class="acts"><button class="btn alt" data-a="rs">ลบเซฟแล้วเริ่มใหม่</button></div>`,
-  {snd(){mute=!mute;if(!mute)sfx('tap');menu()},cp(){save();const c=$('code');c.value=btoa(unescape(encodeURIComponent(JSON.stringify(snap()))));c.select();Promise.resolve(navigator.clipboard?.writeText(c.value)).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('กดค้างที่รหัสเพื่อคัดลอก'))},
-   im(){try{const d=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!d||typeof d.coin!=='number'||!Array.isArray(d.slots))throw 0;wipe=1;localStorage.setItem(SAVE,JSON.stringify(d));location.reload()}catch{wipe=0;sfx('no');toast('รหัสไม่ถูกต้อง')}},
-   rs(){sheet('ลบเซฟจริงไหม','<p>ร้าน เงิน และของทั้งหมดจะหายไป กู้คืนไม่ได้ถ้าไม่มีรหัสสำรอง</p><div class="acts"><button class="btn" data-a="y">ลบเลย</button><button class="btn alt" data-a="n">ไม่ลบ</button></div>',{y(){wipe=1;try{localStorage.setItem(SAVE,'{}')}catch{}location.reload()},n:menu})}})}
+const when=t=>{if(!t)return'';const d=new Date(t),n=new Date(),p=x=>String(x).padStart(2,'0');return(d.toDateString()===n.toDateString()?'วันนี้':`${d.getDate()}/${d.getMonth()+1}`)+` ${p(d.getHours())}:${p(d.getMinutes())} น.`};
+const num=x=>Math.floor(Number(x)||0),peek=k=>{const d=read(k);return good(d)&&(d.at||d.opened||d.sold||d.made||d.step)?{day:num(d.day)||1,coin:num(d.coin),shop:clamp(num(d.shop)||1,1,5),at:num(d.at)}:null};
+const restart=()=>{wipe=1;location.reload()};
+function menu(){sheet('เมนู',`<div class="rc"><div><b>เซฟช่อง ${SLOT}</b><small>${S.at?'บันทึกล่าสุด '+when(S.at):'ยังไม่เคยบันทึก'} · เกมบันทึกให้เองเรื่อย ๆ</small></div><div class="two"><button class="btn sm" data-a="sv">บันทึกเกม</button><button class="btn alt sm" data-a="sl">ช่องเซฟ</button></div></div><div class="rc"><div><b>เสียง</b><small>${mute?'ปิดอยู่':'เปิดอยู่'}</small></div><button class="btn alt sm" data-a="snd">${mute?'เปิดเสียง':'ปิดเสียง'}</button></div><h3>ย้ายเซฟไปเครื่องอื่น</h3><p>คัดลอกรหัสไปวางในอีกเครื่อง การกู้คืนจะทับเซฟช่อง ${SLOT}</p><textarea id="code" rows="2" aria-label="รหัสเซฟ"></textarea><div class="acts"><button class="btn" data-a="cp">คัดลอกรหัส</button><button class="btn alt" data-a="im">กู้คืนจากรหัส</button></div>`,
+  {snd(){mute=!mute;if(!mute)sfx('tap');menu()},sv(){if(save()){sfx('ok');toast('บันทึกเกมแล้ว')}menu()},sl:slots,cp(){save();const c=$('code');c.value=btoa(unescape(encodeURIComponent(JSON.stringify(snap()))));c.select();Promise.resolve(navigator.clipboard?.writeText(c.value)).then(()=>toast('คัดลอกแล้ว')).catch(()=>toast('กดค้างที่รหัสเพื่อคัดลอก'))},
+   im(){try{const d=JSON.parse(decodeURIComponent(escape(atob($('code').value.trim()))));if(!good(d)||typeof d.coin!=='number'||!Array.isArray(d.slots))throw 0;backup();localStorage.setItem(SAVE,JSON.stringify(d));restart()}catch{sfx('no');toast('รหัสไม่ถูกต้อง')}}})}
+function slots(){if(playing)save();sheet('ช่องเซฟ',`<p>เล่นได้ 3 ร้านแยกกัน ทุกเช้าในเกมจะเก็บสำเนาไว้ให้ย้อนกลับ</p>${[1,2,3].map(n=>{const k=keyOf(n),d=peek(k),b=peek(k+BAK),me=n===SLOT;return`<div class="rc"><div><b>ช่อง ${n}${me?' · ใช้อยู่':''}</b><small>${d?`วันที่ ${d.day} · ร้านเลเวล ${d.shop} · ${d.coin} เหรียญ`:'ว่าง'}</small>${d&&d.at?`<small>บันทึก ${when(d.at)}</small>`:''}</div><div class="two">${me?'':`<button class="btn sm" data-a="use:${n}">${d?'เล่นช่องนี้':'เริ่มร้านใหม่'}</button>`}${b?`<button class="btn alt sm" data-a="undo:${n}">ย้อนเซฟ</button>`:''}${d?`<button class="btn alt sm" data-a="del:${n}">ลบ</button>`:''}</div></div>`}).join('')}`,
+  {use(n){save();try{localStorage.setItem('mystoria-slot',n);restart()}catch{toast('เปลี่ยนช่องไม่ได้ เบราว์เซอร์ไม่ให้เก็บข้อมูล')}},
+   undo(n){const b=peek(keyOf(+n)+BAK);if(!b)return slots();ask(`ย้อนเซฟช่อง ${n}`,`จะกลับไปวันที่ ${b.day} มี ${b.coin} เหรียญ (${when(b.at)}) เซฟปัจจุบันจะสลับไปเป็นสำเนา กดย้อนอีกครั้งเพื่อกลับมาได้`,'ย้อนเซฟ',()=>{const k=keyOf(+n),a=localStorage.getItem(k),c=localStorage.getItem(k+BAK);localStorage.setItem(k,c);if(peek(k+BAK)&&a&&a!=='{}')localStorage.setItem(k+BAK,a);+n===SLOT?restart():slots()})},
+   del(n){ask(`ลบเซฟช่อง ${n}`,'ร้านในช่องนี้จะเริ่มใหม่ ถ้าเปลี่ยนใจ กดย้อนเซฟในช่องเดิมได้','ลบเซฟ',()=>{const k=keyOf(+n),a=localStorage.getItem(k);if(a)localStorage.setItem(k+BAK,a);localStorage.setItem(k,'{}');+n===SLOT?restart():slots()})}})}
+function ask(t,p,y,f){sheet(t,`<p>${p}</p><div class="acts"><button class="btn" data-a="y">${y}</button><button class="btn alt" data-a="n">ไม่ใช่ตอนนี้</button></div>`,{y(){try{f()}catch{toast('ทำไม่ได้ เบราว์เซอร์ไม่ให้เก็บข้อมูล')}},n:slots})}
 
 /* ---------- วัตถุดิบในเมือง ---------- */
 const beach=()=>{for(let i=0;i<60;i++){const a=Math.random()*6.3,r=edge(a)-2.6-Math.random()*2,x=cos(a)*r,z=sin(a)*r;if(!near(x,z,.3))return[x,z]}return[0,34]};
@@ -1002,8 +1014,9 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000,dt=min(.05,
 /* ---------- เริ่ม ---------- */
 const opts=(id,key,list,sw)=>{const el=$(id);const draw=()=>{el.innerHTML=list.map(([v,n])=>`<button ${sw?`class="sw" style="background:${v}"`:'class="op"'} data-v="${v}" aria-label="${n}" aria-pressed="${S.look[key]===v}">${sw?'':n}</button>`).join('')};draw();el.onclick=e=>{const b=e.target.closest('button');if(!b)return;S.look[key]=b.dataset.v;draw();dress();me.cheer=.6}};
 opts('m-style','style',[['bob','บ๊อบ'],['twin','แกละ'],['short','สั้น'],['bun','มวย']]);opts('m-hair','hair',[['#a8644c','น้ำตาล'],['#5b4361','ม่วงเข้ม'],['#f7c873','ทอง'],['#ff9fbc','ชมพู'],['#8fc9ee','ฟ้า'],['#f4ecf5','ขาว']],1);opts('m-cloth','cloth',[['#7c8ff0','คราม'],['#ff8f9c','ชมพู'],['#58b9a6','เขียว'],['#ffb45e','ส้ม'],['#a07be0','ม่วง'],['#5d5470','เทา']],1);opts('m-hat','hat',[['witch','แม่มด'],['flower','ดอกไม้'],['none','ไม่ใส่']]);
-function play(){audio();playing=true;P.ry=PI/2;$('title').hidden=true;$('hud').hidden=false;yaw=.9;pit=.3;cp.copy(cam.position);if(P.x>200){yaw=0;pit=.55}hud();sfx('big');checkRecipes();save()}
-$('go').onclick=play;addEventListener('pagehide',save);
+function play(){audio();playing=true;P.ry=PI/2;$('title').hidden=true;$('hud').hidden=false;yaw=.9;pit=.3;if(S.pos){const[x,z]=S.pos;inside=x>200;if(walk(x,z)){P.x=x;P.z=z;if(inside){P.ry=PI;yaw=-.12;pit=.55;dist=innerWidth<600?8.2:7.6}P.y=H(x,z);setRoom(inside);pet.position.set(x+.8,P.y+1.4,z)}else inside=false}cp.copy(cam.position);if(inside)cp.set(P.x+sin(yaw)*4,3,P.z+cos(yaw)*4);if(fixed0)toast('เซฟล่าสุดเสีย ใช้สำเนาของเช้าวันก่อนแทน');hud();sfx('big');checkRecipes();save()}
+$('go').onclick=play;$('slots').onclick=()=>slots();addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+{const d=peek(SAVE);if(d)$('go').innerHTML=`เล่นต่อ<small>วันที่ ${d.day} · ${d.coin} เหรียญ</small>`}
 function start(d){if(d?.S)load(d.S);dress();S.placed.forEach(addPlaced);buildRoom();drawExt();drawStaff();for(const k in FOR)if(k!=='dew')for(let i=0;i<FOR[k][0];i++)addFor(k);addFor('shroom',[-9.6,5.6]);addFor('herb',[-8.2,-.6]);if(S.shop>1)spawnRare();PLOTS.forEach((_,i)=>drawPlot(i));P.ry=.2;if(d?.S&&d.pos){[P.x,P.z]=d.pos}setRoom(P.x>200);P.y=H(P.x,P.z);update(.001);R.shadowMap.needsUpdate=true;R.render(scene,cam);requestAnimationFrame(t=>{last=t;loop(t)});$('title').hidden=false;if(d?.S)play();$('load').style.opacity=0;setTimeout(()=>$('load').remove(),520)}
 window.MY={snap,total,used,scene,S,P,R,Q,RES,IX,forage:()=>shrooms.map(s=>s.k),step:n=>{for(let i=0;i<n*20;i++)update(.05)},act:doAct,now:()=>now?.l(),F:()=>F,cam:(a,b,c)=>{yaw=a;pit=b;dist=c}};
 window.claude?.hot?.snapshot?.(()=>({S:snap(),pos:[P.x,P.z]}));

@@ -1,4 +1,4 @@
-// ร้านเวทมนตร์ MYSTORIA: node tests/mystoria.js [misc|old|flow|shop|close]
+// ร้านเวทมนตร์ MYSTORIA: node tests/mystoria.js [misc|old|flow|shop|close|save]
 const {chromium}=require('playwright'),path=require('path'),fs=require('fs');const D=path.join(__dirname,'out');fs.mkdirSync(D,{recursive:true});const mode=process.argv[2]||'flow';
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const c=await b.newContext({viewport:{width:360,height:700},permissions:['clipboard-read','clipboard-write']});const p=await c.newPage();p.setDefaultTimeout(25000);p.on('pageerror',e=>console.log(mode,'PAGEERR',e.message));
@@ -15,7 +15,7 @@ if(mode=='misc'){await ck('#go');
  await act(400,4.5,'ออกไปข้างนอก');await E(r=>{MY.P.x=r[0]+.5;MY.P.z=r[1]},r);await p.waitForTimeout(900);await p.screenshot({path:D+'/r1.png'});await act(r[0]+.5,r[1],'เก็บขนนกฟีนิกซ์');ok('phoenix recipe',await E(()=>MY.S.known.includes('phoenix')));
  await E(()=>{MY.S.time=.8;MY.S.today.closed=0;MY.step(8);});ok('dew at night',await E(()=>{MY.step(1);return MY.forage().includes('dew')}));
  await ck('#b-menu');await ck('[data-a=cp]');const code=await E(()=>document.querySelector('#code').value);const coin=await E(()=>MY.S.coin);
- await ck('[data-a=rs]');await ck('[data-a=y]');await p.waitForTimeout(500);await p.waitForSelector('#title:not([hidden])');ok('reset',await E(()=>MY.S.coin===80&&MY.S.shop===1));
+ await ck('[data-a=sl]');await ck('[data-a="del:1"]');await ck('[data-a=y]');await p.waitForTimeout(500);await p.waitForSelector('#title:not([hidden])');ok('reset',await E(()=>MY.S.coin===80&&MY.S.shop===1));
  await ck('#go');await ck('#b-menu');await E(c=>{document.querySelector('#code').value=c},code);await ck('[data-a=im]');await p.waitForTimeout(500);await p.waitForSelector('#title:not([hidden])');ok('restore',await E(c=>MY.S.coin===c&&MY.S.shop===3,coin));
  await ck('#go');await ck('#b-shop');ok('no sideways overflow',await E(()=>document.querySelector('#body').scrollWidth<=document.querySelector('#body').clientWidth))}
 if(mode=='old'){await E(()=>{localStorage.clear();localStorage.setItem('mystoria-v1',JSON.stringify({coin:333,star:7,lv:2,inv:{berry:3},furn:{bench:1},placed:[{k:'pot',x:3,z:16,r:0}],look:{style:'twin',hair:'#ff9fbc',cloth:'#58b9a6',hat:'flower'},step:3,heart:{lumi:1},req:{lumi:{it:'star',q:4,pay:9}},plots:[null,null,null,null,null,null]}))});
@@ -51,4 +51,13 @@ if(mode=='close'){await ck('#go');await E(()=>{MY.S.inv={heal:12,mana:6,gem:6};M
  // ปิดตามเวลา: บัญชีรวมยอดลูกค้าคนสุดท้าย
  await ck('#b-shop');await ck('[data-a="tab:stock"]');await ck('[data-a=all]');await ck('[data-a="tab:home"]');await ck('[data-a=op]');await ck('[data-a=x]');await until('MY.RES.some(r=>r.in&&r.basket.length)');await E(()=>{MY.S.time=.8799;MY.step(1)});ok('waits for last customer',await E(()=>!MY.S.open&&!MY.S.today.closed));ok('then closes the books',await until('MY.S.today.closed',900));
  await E(()=>MY.step(15));ok('ledger = lifetime',await E(()=>{const S=MY.S;return S.hist[0].sales===S.tot.rev&&S.hist[0].wage===35&&S.hist[0].n===S.sold&&Object.values(S.pop).reduce((a,b)=>a+b,0)===S.sold}))}
+if(mode=='save'){await p.setViewportSize({width:774,height:341});const go=()=>E(()=>document.querySelector('#go').textContent),re=async()=>{await p.waitForTimeout(700);await p.waitForSelector('#title:not([hidden])')};
+ ok('new game label',await go()==='เปิดกิจการ');await open();ok('no save before playing',await E(()=>localStorage.getItem('mystoria-shop-v1')===null));
+ await ck('#go');await E(()=>{MY.S.coin=555;MY.S.made=1});await act(-13.5,3.4,'เข้าร้าน');await put(401,-1);await ck('#b-menu');await pic('menu');await ck('[data-a=sv]');ok('manual save',await E(()=>JSON.parse(localStorage.getItem('mystoria-shop-v1')).coin===555));await ck('[data-a=x]');
+ await open();await pic('title');ok('continue label',await go()==='เล่นต่อวันที่ 1 · 555 เหรียญ');await ck('#go');await E(()=>MY.step(.1));ok('back where I was',await E(()=>Math.abs(MY.P.x-401)<.3&&Math.abs(MY.P.z+1)<.3&&!!MY.scene.background));
+ await act(403.6,3,'เข้านอน');await ck('[data-a=z]');await ck('[data-a=x]');await E(()=>{MY.S.coin=99});await ck('#b-menu');await ck('[data-a=sl]');await pic('slots');await ck('[data-a="undo:1"]');await ck('[data-a=y]');await re();ok('undo to morning',await E(()=>MY.S.coin===555&&MY.S.day===2));
+ await ck('#slots');await ck('[data-a="undo:1"]');await ck('[data-a=y]');await re();ok('undo is reversible',await E(()=>MY.S.coin===99));
+ await ck('#slots');await ck('[data-a="use:2"]');await re();ok('slot 2 is new',await go()==='เปิดกิจการ'&&await E(()=>MY.S.coin===80));await ck('#go');await E(()=>{MY.S.coin=222;MY.S.made=1});await ck('#b-menu');await ck('[data-a=sl]');await ck('[data-a="use:1"]');await re();ok('slot 1 intact',await E(()=>MY.S.coin===99));ok('slot 2 kept',await E(()=>JSON.parse(localStorage.getItem('mystoria-shop-v1-2')).coin===222));
+ await ck('#slots');await ck('[data-a="del:2"]');await ck('[data-a=y]');ok('delete other slot',await E(()=>localStorage.getItem('mystoria-shop-v1-2')==='{}'&&!!document.querySelector('[data-a="undo:2"]')));
+ await E(()=>{localStorage.setItem('mystoria-shop-v1','{broken');Storage.prototype.setItem=()=>{}});await open();ok('broken save uses backup',await E(()=>MY.S.coin===555))}
 await b.close()})().catch(e=>{console.log(mode,'FAIL',e.message);process.exit(1)})
